@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { BarChart3, Disc3, Music2, Pause, Play } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -32,10 +32,21 @@ async function loadAlbumChart(period: ChartPeriod): Promise<Album[]> {
 export function ChartsPage() {
   const player = usePlayer()
   const [kind, setKind] = useState<ChartKind>('songs')
-  const [period, setPeriod] = useState<ChartPeriod>('week')
+  const queryClient = useQueryClient()
+  const [chosenPeriod, setPeriod] = useState<ChartPeriod | null>(null)
   const [region, setRegion] = useState<ChartRegion>('world')
-  const songs = useQuery({ queryKey: ['charts', 'songs', period], queryFn: () => loadSongChart(period), enabled: kind === 'songs' })
-  const albums = useQuery({ queryKey: ['charts', 'albums', period], queryFn: () => loadAlbumChart(period), enabled: kind === 'albums' })
+  // Until the listener picks a period, open on the most recent one that has plays.
+  const autoPeriod = useQuery({ queryKey: ['charts', 'auto-period'], queryFn: async () => {
+    for (const candidate of ['week', 'month'] as ChartPeriod[]) {
+      const tracks = await queryClient.fetchQuery({ queryKey: ['charts', 'songs', candidate], queryFn: () => loadSongChart(candidate) })
+      if (tracks.length) return candidate
+    }
+    return 'all' as ChartPeriod
+  }, enabled: chosenPeriod === null })
+  const period: ChartPeriod = chosenPeriod ?? autoPeriod.data ?? 'week'
+  const periodReady = chosenPeriod !== null || autoPeriod.isSuccess || autoPeriod.isError
+  const songs = useQuery({ queryKey: ['charts', 'songs', period], queryFn: () => loadSongChart(period), enabled: kind === 'songs' && periodReady })
+  const albums = useQuery({ queryKey: ['charts', 'albums', period], queryFn: () => loadAlbumChart(period), enabled: kind === 'albums' && periodReady })
   const tracks = useMemo(() => (songs.data ?? []).filter((track) => inChartRegion(track.artist?.country, region)).slice(0, chartLimit(region)), [songs.data, region])
 
   const active = kind === 'songs' ? songs : albums
@@ -65,7 +76,7 @@ export function ChartsPage() {
   const emptyAction = period !== 'all' && <button className="button secondary" onClick={() => setPeriod('all')}>See the all-time chart</button>
 
   let body
-  if (active.isLoading) body = <LoadingState label="Building the charts..." />
+  if (!periodReady || active.isLoading) body = <LoadingState label="Building the charts..." />
   else if (active.error) body = <ErrorState error={active.error} retry={() => void active.refetch()} />
   else if (kind === 'songs') {
     body = tracks.length ? <>
