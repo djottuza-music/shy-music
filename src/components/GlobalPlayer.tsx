@@ -22,7 +22,8 @@ export function GlobalPlayer() {
   }, [expanded, setExpanded])
   if (!player.current) return null
   const progressMax = Math.max(player.duration, 1)
-  const progress = Math.min(100, (player.currentTime / progressMax) * 100)
+  // Before the song length is known, show an empty bar rather than a full one.
+  const progress = player.duration > 0 ? Math.min(100, (player.currentTime / player.duration) * 100) : 0
   const progressStyle = { '--player-progress': `${progress}%` } as CSSProperties
   const openPlayer = () => {
     if (!window.history.state?.shyPlayer) window.history.pushState({ ...window.history.state, shyPlayer: true }, '')
