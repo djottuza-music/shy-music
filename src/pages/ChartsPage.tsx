@@ -1,29 +1,97 @@
 import { useQuery } from '@tanstack/react-query'
-import { BarChart3 } from 'lucide-react'
+import { BarChart3, Disc3, Music2, Pause, Play } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { EmptyState, ErrorState, LoadingState } from '../components/States'
+import { Link } from 'react-router-dom'
+import { EmptyState, ErrorState, LoadingState, Cover } from '../components/States'
 import { TrackRow } from '../components/TrackRow'
-import { listPublishedTracks } from '../lib/catalog'
+import { VerifiedBadge } from '../components/VerifiedBadge'
+import { usePlayer } from '../contexts/usePlayer'
+import { chartLimit, chartPeriods, chartRegions, inChartRegion, type ChartPeriod, type ChartRegion } from '../lib/charts'
+import { listPublishedAlbums, listPublishedTracks, listRankedAlbums, listRankedTracks } from '../lib/catalog'
+import { formatCount } from '../lib/format'
+import type { Album, Track } from '../types'
 
-type Region = 'zambia' | 'africa' | 'world'
+type ChartKind = 'songs' | 'albums'
 
-const africanCountries = new Set([
-  'algeria','angola','benin','botswana','burkina faso','burundi','cabo verde','cameroon','central african republic','chad','comoros','congo','democratic republic of the congo','djibouti','egypt','equatorial guinea','eritrea','eswatini','ethiopia','gabon','gambia','ghana','guinea','guinea-bissau','ivory coast','kenya','lesotho','liberia','libya','madagascar','malawi','mali','mauritania','mauritius','morocco','mozambique','namibia','niger','nigeria','rwanda','senegal','seychelles','sierra leone','somalia','south africa','south sudan','sudan','tanzania','togo','tunisia','uganda','zambia','zimbabwe',
-])
+function periodDays(period: ChartPeriod) {
+  return chartPeriods.find((item) => item.value === period)?.days ?? null
+}
 
-function inRegion(country: string | null | undefined, region: Region) {
-  if (region === 'world') return true
-  const normalized = country?.trim().toLocaleLowerCase() ?? ''
-  return region === 'zambia' ? normalized === 'zambia' : africanCountries.has(normalized)
+async function loadSongChart(period: ChartPeriod): Promise<Track[]> {
+  const days = periodDays(period)
+  return days ? listRankedTracks('plays', days, 100) : listPublishedTracks(100)
+}
+
+async function loadAlbumChart(period: ChartPeriod): Promise<Album[]> {
+  const days = periodDays(period)
+  if (days) return listRankedAlbums(days, 20)
+  const albums = await listPublishedAlbums(100)
+  return [...albums].sort((a, b) => (b.stream_count ?? 0) - (a.stream_count ?? 0)).slice(0, 20)
 }
 
 export function ChartsPage() {
-  const [region, setRegion] = useState<Region>('world')
-  const query = useQuery({ queryKey: ['tracks', 'charts'], queryFn: () => listPublishedTracks(100) })
-  const tracks = useMemo(() => (query.data ?? []).filter((track) => inRegion(track.artist?.country, region)).slice(0, region === 'zambia' ? 50 : 100), [query.data, region])
+  const player = usePlayer()
+  const [kind, setKind] = useState<ChartKind>('songs')
+  const [period, setPeriod] = useState<ChartPeriod>('week')
+  const [region, setRegion] = useState<ChartRegion>('world')
+  const songs = useQuery({ queryKey: ['charts', 'songs', period], queryFn: () => loadSongChart(period), enabled: kind === 'songs' })
+  const albums = useQuery({ queryKey: ['charts', 'albums', period], queryFn: () => loadAlbumChart(period), enabled: kind === 'albums' })
+  const tracks = useMemo(() => (songs.data ?? []).filter((track) => inChartRegion(track.artist?.country, region)).slice(0, chartLimit(region)), [songs.data, region])
 
-  if (query.isLoading) return <LoadingState label="Building the charts..." />
-  if (query.error) return <ErrorState error={query.error} retry={() => query.refetch()} />
+  const active = kind === 'songs' ? songs : albums
+  const periodLabel = chartPeriods.find((item) => item.value === period)?.label.toLowerCase() ?? ''
+  const leader = tracks[0]
+  const leaderPlaying = Boolean(leader && player.current?.id === leader.id && player.isPlaying)
 
-  return <div><div className="page-heading"><div><span className="eyebrow"><BarChart3 />SHY Charts</span><h1>The music moving now</h1><p>Ranked by qualifying streams from published music.</p></div><div className="chart-tabs" role="group" aria-label="Chart region">{(['zambia','africa','world'] as Region[]).map((value) => <button key={value} className={region === value ? 'active' : ''} onClick={() => setRegion(value)}>{value}</button>)}</div></div>{tracks.length ? <div className="track-list chart-list">{tracks.map((track, index) => <TrackRow key={track.id} track={track} queue={tracks} index={index} />)}</div> : <EmptyState title={`No ${region === 'world' ? 'global' : region} chart yet`} text="Published music appears here as listeners complete qualifying plays." />}</div>
+  const playChart = async () => {
+    if (!leader) return
+    if (player.current?.id === leader.id) await player.toggle()
+    else await player.play(leader, tracks)
+  }
+
+  const controls = <div className="chart-controls">
+    <div className="chart-tabs" role="group" aria-label="Chart type">
+      <button className={kind === 'songs' ? 'active' : ''} aria-pressed={kind === 'songs'} onClick={() => setKind('songs')}><Music2 />Songs</button>
+      <button className={kind === 'albums' ? 'active' : ''} aria-pressed={kind === 'albums'} onClick={() => setKind('albums')}><Disc3 />Albums</button>
+    </div>
+    <div className="chart-tabs" role="group" aria-label="Chart period">
+      {chartPeriods.map((item) => <button key={item.value} className={period === item.value ? 'active' : ''} aria-pressed={period === item.value} onClick={() => setPeriod(item.value)}>{item.label}</button>)}
+    </div>
+    {kind === 'songs' && <div className="chart-tabs" role="group" aria-label="Chart region">
+      {chartRegions.map((item) => <button key={item.value} className={region === item.value ? 'active' : ''} aria-pressed={region === item.value} onClick={() => setRegion(item.value)}>{item.label}</button>)}
+    </div>}
+  </div>
+
+  const emptyAction = period !== 'all' && <button className="button secondary" onClick={() => setPeriod('all')}>See the all-time chart</button>
+
+  let body
+  if (active.isLoading) body = <LoadingState label="Building the charts..." />
+  else if (active.error) body = <ErrorState error={active.error} retry={() => void active.refetch()} />
+  else if (kind === 'songs') {
+    body = tracks.length ? <>
+      <section className="chart-leader">
+        <Link to={`/tracks/${leader.slug}`} className="chart-leader-art"><Cover src={leader.cover_url} alt={`${leader.title} cover art`} /></Link>
+        <div className="chart-leader-copy">
+          <span className="eyebrow">Number 1 · {chartRegions.find((item) => item.value === region)?.label} · {periodLabel}</span>
+          <h2><Link to={`/tracks/${leader.slug}`}>{leader.title}</Link></h2>
+          {leader.artist && <Link className="chart-leader-artist" to={`/artists/${leader.artist.slug}`}>{leader.artist.display_name}{leader.artist.verified && <VerifiedBadge />}</Link>}
+          <div className="hero-actions"><button className="button primary" onClick={() => void playChart()}>{leaderPlaying ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}{leaderPlaying ? 'Pause' : `Play top ${tracks.length}`}</button></div>
+        </div>
+      </section>
+      <div className="track-list chart-list">{tracks.map((track, index) => <TrackRow key={track.id} track={track} queue={tracks} index={index} />)}</div>
+    </> : <div className="chart-empty"><EmptyState title={`No ${region === 'world' ? 'global' : chartRegions.find((item) => item.value === region)?.label} chart ${period === 'all' ? 'yet' : periodLabel}`} text={region === 'world' ? 'Songs appear here as listeners complete qualifying plays.' : 'Artists need their country set on their profile to appear in regional charts.'} />{emptyAction}</div>
+  } else {
+    const list = albums.data ?? []
+    body = list.length ? <ol className="album-chart">{list.map((album, index) => <li key={album.id}>
+      <span className="album-chart-rank">{index + 1}</span>
+      <Link to={`/albums/${album.slug}`}><Cover src={album.cover_url} alt={`${album.title} cover art`} /></Link>
+      <div><Link className="track-title" to={`/albums/${album.slug}`}>{album.title}</Link><span>{album.artist?.display_name ?? 'SHY Artist'}{album.artist?.verified && <VerifiedBadge />} · {album.track_count ?? 0} tracks · {formatCount(album.stream_count ?? 0)} streams</span></div>
+    </li>)}</ol> : <div className="chart-empty"><EmptyState title={`No album chart ${period === 'all' ? 'yet' : periodLabel}`} text="Albums appear here as listeners play their songs." />{emptyAction}</div>
+  }
+
+  return <div>
+    <div className="page-heading chart-heading"><div><span className="eyebrow"><BarChart3 />SHY Charts</span><h1>The music moving now</h1><p>{period === 'all' ? 'Ranked by total streams on SHY.' : `Ranked by qualifying streams ${periodLabel}.`}</p></div></div>
+    {controls}
+    {body}
+  </div>
 }

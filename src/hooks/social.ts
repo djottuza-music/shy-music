@@ -51,6 +51,6 @@ export function useArtistFollow(artistId: string) {
     const { error } = await db.from('follows').insert({ user_id: auth.user.id, artist_id: artistId })
     if (error) throw error
     return true
-  }, onSuccess: (followed) => { if (typeof followed === 'boolean') client.setQueryData(queryKey, followed) } })
+  }, onSuccess: (followed) => { if (typeof followed === 'boolean') client.setQueryData(queryKey, followed); void client.invalidateQueries({ queryKey: ['followed-artists'] }) } })
   return { followed: query.data ?? false, toggle: () => mutation.mutate(), busy: mutation.isPending }
 }

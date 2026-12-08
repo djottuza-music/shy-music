@@ -6,6 +6,7 @@ import type { Track } from '../types'
 import { formatCount, formatDuration } from '../lib/format'
 import { startTrackDownload } from '../lib/download'
 import { requireSupabase } from '../lib/supabase'
+import { addTrackToPlaylist } from '../lib/playlists'
 import { useAuth } from '../contexts/AuthContext'
 import { usePlayer } from '../contexts/usePlayer'
 import { useTrackLike } from '../hooks/social'
@@ -26,7 +27,7 @@ export function TrackRow({ track, queue, index, compact = false, showShare = fal
   const [moreOpen, setMoreOpen] = useState(false)
   const [choosingPlaylist, setChoosingPlaylist] = useState(false)
   const playlists = useQuery({
-    queryKey: ['playlists', auth.user?.id],
+    queryKey: ['playlist-picker', auth.user?.id],
     queryFn: async () => {
       const { data, error } = await requireSupabase().from('playlists').select('id,name').eq('user_id', auth.user!.id).order('updated_at', { ascending: false })
       if (error) throw error
@@ -34,18 +35,12 @@ export function TrackRow({ track, queue, index, compact = false, showShare = fal
     },
     enabled: Boolean(auth.user && moreOpen && choosingPlaylist),
   })
-  const addToPlaylist = useMutation({ mutationFn: async (playlistId: string) => {
-    const db = requireSupabase()
-    const { data: last, error: positionError } = await db.from('playlist_tracks').select('position').eq('playlist_id', playlistId).order('position', { ascending: false }).limit(1)
-    if (positionError) throw positionError
-    const { error } = await db.from('playlist_tracks').insert({ playlist_id: playlistId, track_id: track.id, position: (last?.[0]?.position ?? -1) + 1 })
-    if (error?.code === '23505') throw new Error('This song is already in that playlist.')
-    if (error) throw error
-  }, onSuccess: async () => {
+  const addToPlaylist = useMutation({ mutationFn: (playlistId: string) => addTrackToPlaylist(playlistId, track.id), onSuccess: async () => {
     setMessage('Added to playlist.')
     setMoreOpen(false)
     setChoosingPlaylist(false)
     await queryClient.invalidateQueries({ queryKey: ['playlist'] })
+    await queryClient.invalidateQueries({ queryKey: ['playlists'] })
   } })
 
   const toggle = async () => {

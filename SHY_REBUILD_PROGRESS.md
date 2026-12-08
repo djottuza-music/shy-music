@@ -15,10 +15,10 @@ Updated: 2026-09-13
 
 | Area | Verified historical behavior | New rebuild status | Remaining work |
 | --- | --- | --- | --- |
-| Discovery | Home shelves, discover filters, charts, Fresh Ink, radio | Home, artists, discover filters and catalogue search | Charts/editorial ranking and radio are outstanding |
+| Discovery | Home shelves, discover filters, charts, Fresh Ink, radio | Home, artists, discover filters, catalogue search and charts (songs/albums; week, month, all time; Zambia/Africa/Global) | Editorial picks and chart movement arrows |
 | Songs and albums | Detail pages, artwork, hover play, sharing | Detail pages, real cover URLs, playback, sharing and free eligible downloads | Artist album uploader and richer metadata editing |
 | Player | Persistent mini player, expanded player, queue, shuffle/repeat, media session | Persistent DOM audio, expanded player, queue and reordering, shuffle/repeat, Media Session metadata | Native Android background service and interruption tests |
-| Library | Likes and listener library | Authenticated likes library | Playlists and followed-artists view |
+| Library | Likes and listener library | Liked songs, playlists (covers, edit, reorder, shuffle, share) and followed artists | Collaborative playlists |
 | Artist dashboard | Overview, songs, albums, Watch Out, sales, gifts, analytics, messages, profile, settings | Role-protected dashboard, real stream totals, song/album lists, scheduled-release editing, analytics and profile settings | Complete song/album editing; sales, gifts and messages depend on defined business workflows |
 | Watch Out | Historical source contains both an alerts panel and a scheduled-release editor; user requirements established scheduled-release editing | Scheduled songs/albums with editable title and date/time | Add release warnings and validation alerts |
 | Artist support | Follow, motivate/mobile money, marketplace enquiries | Follow and stable motivation details | Verified payment provider and marketplace contract workflow |
