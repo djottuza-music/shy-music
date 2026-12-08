@@ -535,7 +535,7 @@ p { color: var(--muted); font-size: 13px; line-height: 1.6; }
 .notification-list span, .notification-list time { color: var(--muted); font-size: 11px; }
 .mobile-menu-button, .mobile-menu { display: none; }
 
-.page { width: min(1600px, 100%); min-height: calc(100vh - 220px); margin: 0 auto; padding: 40px 80px 72px; }
+.page { width: min(1600px, 100%); min-height: calc(100vh - 220px); margin: 0 auto; padding: 40px 80px 72px; overflow-x: clip; }
 .page h1, .page h2, .page p { margin-top: 0; }
 .page h1 { margin-bottom: 12px; font-size: 30px; line-height: 1.2; letter-spacing: 0; }
 .page h2 { font-size: 20px; letter-spacing: 0; }
@@ -1448,8 +1448,12 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border: 0; bo
   .mobile-player-controls { display: flex; align-items: center; gap: 0; }
   .mobile-player-controls .icon-button { width: 40px; height: 44px; }
   .mobile-player-controls .main-play { width: 44px; height: 44px; min-height: 44px; }
-  .mobile-player-current { min-width: 72px; height: 52px; display: flex; align-items: center; justify-content: end; gap: 6px; padding: 0; border: 0; color: var(--muted); background: transparent; }
-  .mobile-player-current .cover { width: 36px; height: 36px; border-radius: 50%; }
+  .mobile-player-current { min-width: 0; height: 56px; display: flex; align-items: center; gap: 10px; padding: 0; border: 0; color: var(--muted); background: transparent; text-align: left; cursor: pointer; }
+  .mobile-player-current .cover { width: 40px; height: 40px; flex: none; border-radius: 50%; }
+  .mobile-player-current > svg { width: 18px; height: 18px; flex: none; }
+  .mobile-player-copy { min-width: 0; flex: 1; display: grid; line-height: 1.25; }
+  .mobile-player-copy strong { overflow: hidden; color: var(--text); font-size: 13px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+  .mobile-player-copy small { overflow: hidden; color: var(--muted); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
   .mobile-player-progress { position: absolute; right: 0; bottom: 0; left: 0; height: 3px; display: block; background: linear-gradient(90deg,var(--purple) 0 var(--player-progress),rgba(255,255,255,.1) var(--player-progress) 100%); pointer-events: none; }
   .player-error { right: 16px; bottom: 76px; left: 16px; }
   .queue-panel { z-index: 205; bottom: calc(92px + env(safe-area-inset-bottom)); }

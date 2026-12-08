@@ -13,11 +13,11 @@ import { requireSupabase } from '../lib/supabase'
 
 const desktopNavItems = [
   { to: '/', label: 'Home' }, { to: '/artists', label: 'Artists' }, { to: '/library', label: 'Library' },
-  { to: '/discover', label: 'Discover' },
+  { to: '/discover', label: 'Discover' }, { to: '/charts', label: 'Charts' }, { to: '/radio', label: 'Radio' },
 ]
 const mobileNavItems = [
   { to: '/', label: 'Home', end: true }, { to: '/artists', label: 'Artists' }, { to: '/library', label: 'Library' },
-  { to: '/discover', label: 'Discover' },
+  { to: '/discover', label: 'Discover' }, { to: '/charts', label: 'Charts' }, { to: '/radio', label: 'Radio' },
 ]
 type Overlay = 'search' | 'profile' | 'logout' | null
 
