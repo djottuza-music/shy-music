@@ -35,6 +35,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const preloadRef = useRef<HTMLAudioElement | null>(null)
   const countedTrackRef = useRef<string | null>(null)
+  // Failed play recordings wait before retrying, instead of retrying on every time update.
+  const playRecordRetryRef = useRef<{ trackId: string; attempts: number; retryAt: number } | null>(null)
   const preloadedTrackRef = useRef<string | null>(null)
   const playbackRetryRef = useRef<string | null>(null)
   const trackRef = useRef<Track | null>(initialSnapshot.current)
@@ -130,11 +132,21 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       setDuration(Number.isFinite(audio.duration) ? audio.duration : 0)
       const active = trackRef.current
       const threshold = Math.min(30, Math.max(10, audio.duration * 0.3))
-      if (active && audio.currentTime >= threshold && countedTrackRef.current !== active.id) {
+      const retry = playRecordRetryRef.current?.trackId === active?.id ? playRecordRetryRef.current : null
+      const mayRecord = !retry || (retry.attempts < 4 && Date.now() >= retry.retryAt)
+      if (active && audio.currentTime >= threshold && countedTrackRef.current !== active.id && mayRecord) {
         countedTrackRef.current = active.id
         recordQualifiedPlay(active.id, sessionId())
-          .then((count) => setCurrent((value) => value?.id === active.id ? { ...value, plays_count: count } : value))
-          .catch(() => { countedTrackRef.current = null })
+          .then((count) => {
+            playRecordRetryRef.current = null
+            setCurrent((value) => value?.id === active.id ? { ...value, plays_count: count } : value)
+          })
+          .catch((error: unknown) => {
+            const attempts = (retry?.attempts ?? 0) + 1
+            playRecordRetryRef.current = { trackId: active.id, attempts, retryAt: Date.now() + 15_000 * attempts }
+            countedTrackRef.current = null
+            console.warn('[SHY] Could not record play', error)
+          })
       }
       if (active && audio.duration > 0 && audio.currentTime / audio.duration >= 0.7 && preloadedTrackRef.current !== active.id) {
         preloadedTrackRef.current = active.id
@@ -148,7 +160,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     }
     const onPlay = () => setPlaying(true)
     const onPause = () => setPlaying(false)
-    const onEnded = () => { void next() }
+    // A finished song can be counted again when it is replayed (the server still ignores repeats within 30 minutes).
+    const onEnded = () => { countedTrackRef.current = null; void next() }
     const onError = () => {
       const active = trackRef.current
       if (!active || playbackRetryRef.current === active.id) {
