@@ -11,7 +11,7 @@ import { TrackRow } from '../components/TrackRow'
 import { VerifiedBadge } from '../components/VerifiedBadge'
 import { usePlayer } from '../contexts/usePlayer'
 import { getAlbum, getDownloadUrl, listArtistCatalog, listPublishedTracks } from '../lib/catalog'
-import { trackDownloadName } from '../lib/download'
+import { confirmDownloadOnData, trackDownloadName } from '../lib/download'
 import { formatDuration } from '../lib/format'
 import { ShareSheet } from '../components/ShareSheet'
 
@@ -57,6 +57,7 @@ export function AlbumPage() {
     player.setShuffle(true); void player.play(shuffled[0], shuffled)
   }
   const downloadAlbum = async () => {
+    if (!confirmDownloadOnData()) return
     const downloadable = tracks.filter((track) => track.downloadable)
     if (!downloadable.length) { setMessage('No tracks in this album are available to download.'); return }
     setMessage(''); setDownloadProgress(1)

@@ -1962,3 +1962,9 @@ textarea { font-size: 16px; }
 .sheet-backdrop { z-index: 211; }
 .profile-sheet { z-index: 212; }
 .modal-backdrop { z-index: 215; }
+
+/* Data saver switch */
+.data-saver-toggle span { margin-left: auto; padding: 2px 10px; border-radius: 99px; color: var(--muted); background: var(--surface); font-size: 11px; font-weight: 700; }
+.data-saver-toggle span.on { color: #fff; background: var(--purple); }
+.footer-data-saver { padding: 0; border: 0; color: inherit; background: transparent; font: inherit; cursor: pointer; }
+.footer-data-saver:hover { color: var(--text); }

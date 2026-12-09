@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Track } from '../types'
 import { getTrackStreamUrl, recordQualifiedPlay } from '../lib/catalog'
+import { isDataSaverOn, useDataSaver } from '../lib/dataSaver'
 import { PlayerContext, type PlayerContextValue } from './playerContextValue'
 const PLAYER_KEY = 'shy-player-state-v1'
 
@@ -32,6 +33,7 @@ function sessionId() {
 
 export function PlayerProvider({ children }: { children: ReactNode }) {
   const [initialSnapshot] = useState(readPlayerSnapshot)
+  const dataSaver = useDataSaver()
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const preloadRef = useRef<HTMLAudioElement | null>(null)
   const countedTrackRef = useRef<string | null>(null)
@@ -148,7 +150,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
             console.warn('[SHY] Could not record play', error)
           })
       }
-      if (active && audio.duration > 0 && audio.currentTime / audio.duration >= 0.7 && preloadedTrackRef.current !== active.id) {
+      // Data saver: do not pre-download the next song in the background.
+      if (active && !isDataSaverOn() && audio.duration > 0 && audio.currentTime / audio.duration >= 0.7 && preloadedTrackRef.current !== active.id) {
         preloadedTrackRef.current = active.id
         const items = queueRef.current
         const index = items.findIndex((item) => item.id === active.id)
@@ -273,7 +276,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
   return <PlayerContext.Provider value={value}>
     {children}
-    <audio ref={audioRef} preload="auto" playsInline hidden />
-    <audio ref={preloadRef} preload="auto" playsInline hidden />
+    <audio ref={audioRef} preload={dataSaver ? 'metadata' : 'auto'} playsInline hidden />
+    <audio ref={preloadRef} preload={dataSaver ? 'none' : 'auto'} playsInline hidden />
   </PlayerContext.Provider>
 }

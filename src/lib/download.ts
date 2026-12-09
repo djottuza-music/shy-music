@@ -1,5 +1,12 @@
 import type { Track } from '../types'
 import { getDownloadUrl } from './catalog'
+import { downloadWarning, isDataSaverOn, onMobileData } from './dataSaver'
+
+/** Asks before a download on mobile data when Data saver is on. Returns false if the listener says no. */
+export function confirmDownloadOnData(sizeBytes?: number | null) {
+  const warning = downloadWarning(isDataSaverOn(), onMobileData(), sizeBytes)
+  return !warning || window.confirm(warning)
+}
 
 export function trackDownloadName(track: Track) {
   const candidate = track.audio_path.includes('.') ? track.audio_path.split('.').pop()?.toLowerCase().replace(/[^a-z0-9]/g, '') : ''
@@ -9,6 +16,7 @@ export function trackDownloadName(track: Track) {
 }
 
 export async function startTrackDownload(track: Track) {
+  if (!confirmDownloadOnData()) throw new Error('Download cancelled.')
   const fileName = trackDownloadName(track)
   const url = await getDownloadUrl(track.id, fileName)
   const anchor = document.createElement('a')
