@@ -1938,3 +1938,22 @@ textarea { font-size: 16px; }
   .home-page .fresh-drops .shelf { margin-inline: -16px; padding-inline: 16px; scroll-padding-inline: 16px; }
   .mobile-tabbar, .topbar .mobile-tabbar { padding-inline: 10px; scroll-padding-inline: 10px; gap: 2px; }
 }
+
+/* Share sheet */
+.share-sheet { width: min(100%, 440px); max-height: calc(100vh - 40px); overflow-y: auto; }
+.share-sheet h2 { margin: 0 0 4px; font-size: 20px; }
+.share-sub { margin: 0 0 18px; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.share-options { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
+.share-option { min-height: 56px; display: flex; align-items: center; gap: 10px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; color: var(--text); background: var(--surface-2); font-size: 14px; font-weight: 600; cursor: pointer; }
+.share-option:hover { border-color: rgba(124,58,237,.6); }
+.share-option svg { width: 20px; height: 20px; flex: none; color: var(--violet); }
+.share-option.whatsapp svg { color: #25D366; }
+.share-option:disabled { opacity: .6; cursor: progress; }
+.share-card-preview { display: grid; justify-items: center; gap: 12px; margin-top: 18px; }
+.share-card-preview img { width: min(220px, 60vw); aspect-ratio: 9 / 16; border-radius: 12px; border: 1px solid var(--line); box-shadow: 0 16px 40px rgba(0,0,0,.5); }
+.share-hint { margin: 0; color: var(--muted); font-size: 12px; text-align: center; }
+.album-secondary-actions .button.secondary { min-height: 40px; }
+@media (max-width: 760px) {
+  .share-sheet { align-self: end; width: 100%; border-radius: 18px 18px 0 0; }
+  .modal-backdrop:has(.share-sheet) { padding: 0; place-items: end stretch; }
+}
