@@ -47,6 +47,19 @@ jobs:
           name: SHY-Music-Android-${{ github.run_number }}
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+      - name: Publish test APK to the android-latest download link
+        if: env.HAS_SIGNING_KEY != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/SHY-Music.apk"
+          notes="SHY Music for Android, build ${SHY_VERSION_CODE} ($(git rev-parse --short HEAD)). Test-signed: to install a newer test build you may need to uninstall the old SHY app first. Music and features update automatically from the website."
+          if gh release view android-latest >/dev/null 2>&1; then
+            gh release edit android-latest --title "SHY Music for Android (latest)" --notes "$notes" --target "$GITHUB_SHA"
+          else
+            gh release create android-latest --title "SHY Music for Android (latest)" --notes "$notes" --target "$GITHUB_SHA" --latest
+          fi
+          gh release upload android-latest "$RUNNER_TEMP/SHY-Music.apk" --clobber
 
       # With the signing secrets, build a signed APK and publish it to one permanent download link.
       - name: Build signed APK
