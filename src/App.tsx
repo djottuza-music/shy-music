@@ -9,6 +9,7 @@ const ArtistsPage = lazy(() => import('./pages/ArtistsPage').then((module) => ({
 const AuthPage = lazy(() => import('./pages/AuthPage').then((module) => ({ default: module.AuthPage })))
 const ChartsPage = lazy(() => import('./pages/ChartsPage').then((module) => ({ default: module.ChartsPage })))
 const DashboardPage = lazy(() => import('./pages/DashboardPage').then((module) => ({ default: module.DashboardPage })))
+const WelcomePage = lazy(() => import('./pages/WelcomePage').then((module) => ({ default: module.WelcomePage })))
 const DiscoverPage = lazy(() => import('./pages/DiscoverPage').then((module) => ({ default: module.DiscoverPage })))
 const HomePage = lazy(() => import('./pages/HomePage').then((module) => ({ default: module.HomePage })))
 const FansPage = lazy(() => import('./pages/FansPage').then((module) => ({ default: module.FansPage })))
@@ -39,6 +40,7 @@ export default function App() {
       <Route path="library" element={<LibraryPage />} />
       <Route path="playlists/:id" element={<PlaylistPage />} />
       <Route path="discover" element={<DiscoverPage />} />
+      <Route path="welcome" element={<WelcomePage />} />
       <Route path="charts" element={<ChartsPage />} />
       <Route path="fans" element={<FansPage />} />
       <Route path="radio" element={<RadioPage />} />

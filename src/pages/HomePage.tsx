@@ -9,11 +9,17 @@ import { usePlayer } from '../contexts/usePlayer'
 import { getAlbum, getFanOfTheWeek, listArtists, listFreshTracks, listUpcomingReleases, listPublishedAlbums, listPublishedTracks, listRankedAlbums, listRankedTracks, listRisingArtists, type RisingArtist } from '../lib/catalog'
 import { formatCount } from '../lib/format'
 import { isSupabaseConfigured } from '../lib/supabase'
+import { tasteShelfTitle, tracksForTaste, useTaste } from '../lib/taste'
+import { useAuth } from '../contexts/AuthContext'
 import type { Album, Track } from '../types'
 import { useTrackStreamCount } from '../hooks/useTrackStreamCount'
 
 export function HomePage() {
   const trending = useQuery({ queryKey: ['home-ranking', 'plays', 7], queryFn: async () => { const items = await listRankedTracks('plays', 7, 20); return items.length ? items : listPublishedTracks(20) }, enabled: isSupabaseConfigured })
+  const auth = useAuth()
+  const taste = useTaste(auth.user?.id)
+  const catalog = useQuery({ queryKey: ['tracks', 'taste-pool'], queryFn: () => listPublishedTracks(100), enabled: isSupabaseConfigured && Boolean(taste) })
+  const forYou = tracksForTaste(catalog.data ?? [], taste)
   const fansLove = useQuery({ queryKey: ['home-ranking', 'listeners', 30], queryFn: () => listRankedTracks('listeners', 30, 20), enabled: isSupabaseConfigured })
   const fan = useQuery({ queryKey: ['fan-of-the-week'], queryFn: getFanOfTheWeek, enabled: isSupabaseConfigured })
   const weeklyAlbums = useQuery({ queryKey: ['album-ranking', 7], queryFn: async () => { const items = await listRankedAlbums(7, 4); return items.length ? items : listPublishedAlbums(4) }, enabled: isSupabaseConfigured })
@@ -37,6 +43,7 @@ export function HomePage() {
   return <div className="home-page">
     {trending.isLoading ? <LoadingState label="Loading Track of the Week" /> : songs[0] ? <TrackOfWeek track={songs[0]} queue={songs} /> : <EmptyState title="The stage is ready" text="Published music will appear here as soon as the first artist goes live." />}
     <section className="fresh-drops"><div className="section-heading"><h2>{fresh.data?.title ?? 'Fresh Drops'}</h2><Link to="/discover">See all</Link></div>{fresh.isLoading ? <LoadingState /> : fresh.error ? <ErrorState error={fresh.error} retry={() => void fresh.refetch()} /> : fresh.data?.tracks.length ? <div className="shelf">{fresh.data.tracks.map((track) => <HomeTrackCard key={track.id} track={track} queue={fresh.data.tracks} />)}</div> : <EmptyState title="No releases yet" text="New music appears here the moment it goes live." />}</section>
+    {forYou.length >= 3 ? <Shelf className="purple-band" title={tasteShelfTitle(taste)} action={<Link to="/welcome">Change</Link>}>{forYou.map((track) => <HomeTrackCard key={track.id} track={track} queue={forYou} />)}</Shelf> : !taste?.done && <section className="taste-prompt"><div><strong>Make SHY yours</strong><span>Pick a few genres and moods, and Home will fill with music you will like.</span></div><Link className="button primary compact-button" to="/welcome">Choose</Link></section>}
     <Shelf className="purple-band" title="Trending Now" action={<Link to="/charts">See all</Link>}>{trending.isLoading ? <ShelfSkeleton /> : songs.map((track) => <HomeTrackCard key={track.id} track={track} queue={songs} />)}</Shelf>
     <Shelf className="rising-artists-section" title="Rising Artists" action={<Link to="/artists">See all</Link>}>{risingArtists.isLoading ? <ShelfSkeleton /> : (risingArtists.data?.length ? risingArtists.data : (artists.data ?? []).map((artist) => ({ ...artist, listener_count: artist.display_name.toLowerCase().includes('kopa') ? 10000 : 0, recent_play_count: 0 }))).map((artist) => <RisingArtistCard key={artist.id} artist={artist} />)}</Shelf>
     {showFansLove && <Shelf className="purple-band" title="Fans Love" action={<Link to="/charts">See all</Link>}>{fansLove.data!.map((track) => <HomeTrackCard key={track.id} track={track} queue={fansLove.data!} />)}</Shelf>}

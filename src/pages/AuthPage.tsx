@@ -1,3 +1,4 @@
+import { readTaste } from '../lib/taste'
 import { ArrowLeft, Eye, EyeOff, Headphones, LockKeyhole, Mail, Mic2 } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
@@ -26,7 +27,9 @@ export function AuthPage() {
   const [termsAccepted, setTermsAccepted] = useState(false)
 
   useEffect(() => {
-    if (auth.user && !auth.loading && !busy && mode !== 'recovery') navigate(auth.activeMode === 'artist' ? '/dashboard' : '/', { replace: true })
+    // New listeners go to the short "what do you love" setup; everyone else goes home.
+    const newListener = mode === 'signup' && auth.activeMode !== 'artist' && !readTaste(auth.user?.id)?.done
+    if (auth.user && !auth.loading && !busy && mode !== 'recovery') navigate(newListener ? '/welcome' : auth.activeMode === 'artist' ? '/dashboard' : '/', { replace: true })
   }, [auth.activeMode, auth.loading, auth.user, busy, mode, navigate])
 
   const submit = async (event: FormEvent) => {
