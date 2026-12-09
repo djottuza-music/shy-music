@@ -1927,3 +1927,14 @@ textarea { font-size: 16px; }
     height: 120px;
   }
 }
+
+/* Phone edges: every row starts on the same 16px margin as the headings, and rows scroll edge to edge. */
+@media (max-width: 760px) {
+  .shelf { scroll-padding-inline: 16px; }
+  .home-page .purple-band { width: calc(100% + 32px); margin-inline: -16px; }
+  .home-page .purple-band .section-heading { padding-inline: 16px; }
+  .home-page .purple-band .shelf-frame { width: 100%; margin-inline: 0; }
+  .home-page .purple-band .shelf { margin-inline: 0; padding-inline: 16px; scroll-padding-inline: 16px; }
+  .home-page .fresh-drops .shelf { margin-inline: -16px; padding-inline: 16px; scroll-padding-inline: 16px; }
+  .mobile-tabbar, .topbar .mobile-tabbar { padding-inline: 10px; scroll-padding-inline: 10px; gap: 2px; }
+}
