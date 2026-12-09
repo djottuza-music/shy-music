@@ -1,5 +1,6 @@
 import { BarChart3, Headphones, LogOut, Mic2, Search, Settings, SignalLow, Upload, UserPlus, UserRound, X } from 'lucide-react'
 import { setDataSaver, useDataSaver } from '../lib/dataSaver'
+import { clearRecentSearches, readRecentSearches, rememberSearch } from '../lib/search'
 import { useQuery } from '@tanstack/react-query'
 import { Suspense, useEffect, useState, type FormEvent } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
@@ -32,6 +33,7 @@ export function Layout() {
   const [artistBusy, setArtistBusy] = useState(false)
   const [artistError, setArtistError] = useState('')
   const [search, setSearch] = useState('')
+  const [recent, setRecent] = useState(readRecentSearches)
   const initial = auth.profile?.display_name?.charAt(0) || auth.user?.email?.charAt(0) || 'S'
 
   useEffect(() => {
@@ -63,6 +65,7 @@ export function Layout() {
   const submitSearch = (event: FormEvent) => {
     event.preventDefault()
     const query = search.trim()
+    if (query) setRecent(rememberSearch(query))
     closeAndNavigate(query ? `/discover?q=${encodeURIComponent(query)}` : '/discover')
   }
   const switchMode = (mode: 'listener' | 'artist') => {
@@ -102,7 +105,7 @@ export function Layout() {
       <nav className="mobile-tabbar" aria-label="Mobile navigation">{mobileNavItems.map(({ to, label, end }) => <NavLink key={to} to={to} end={end}>{label}</NavLink>)}</nav>
     </header>
 
-    {overlay === 'search' && <section className="mobile-search-overlay" role="dialog" aria-modal="true" aria-label="Search SHY"><header><button className="icon-button" onClick={closeOverlay} aria-label="Close search"><X /></button><strong>Search SHY</strong></header><form onSubmit={submitSearch}><label className="search-box"><Search /><input autoFocus type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search tracks, artists, albums" aria-label="Search tracks" /></label></form></section>}
+    {overlay === 'search' && <section className="mobile-search-overlay" role="dialog" aria-modal="true" aria-label="Search SHY"><header><button className="icon-button" onClick={closeOverlay} aria-label="Close search"><X /></button><strong>Search SHY</strong></header><form onSubmit={submitSearch}><label className="search-box"><Search /><input autoFocus type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search tracks, artists, albums" aria-label="Search tracks" /></label></form>{recent.length > 0 && !search.trim() && <div className="recent-searches"><div className="recent-searches-head"><strong>Recent searches</strong><button className="text-button" onClick={() => { clearRecentSearches(); setRecent([]) }}>Clear</button></div>{recent.map((item) => <button key={item} className="recent-search" onClick={() => { setSearch(item); setRecent(rememberSearch(item)); closeAndNavigate(`/discover?q=${encodeURIComponent(item)}`) }}><Search aria-hidden="true" />{item}</button>)}</div>}</section>}
     {overlay === 'profile' && <><button className="sheet-backdrop" onClick={closeOverlay} aria-label="Close account menu" /><section className="profile-popover profile-sheet" role="dialog" aria-modal="true" aria-label="Account menu"><span className="modal-drag-handle" /><header><div><strong>{auth.profile?.display_name ?? 'SHY member'}</strong><span>{auth.user?.email}</span></div><button className="icon-button" onClick={closeOverlay} aria-label="Close account menu"><X /></button></header>{auth.isArtist ? <><button onClick={() => closeAndNavigate(artistPath)}><Mic2 />My Artist Profile</button><button onClick={() => closeAndNavigate(`${artistPath}?tab=dashboard`)}><BarChart3 />Dashboard &amp; Analytics</button><button onClick={() => closeAndNavigate('/upload')}><Upload />Upload Music</button><button onClick={() => closeAndNavigate(`${artistPath}?edit=1`)}><UserRound />Edit Profile</button></> : <><button onClick={() => closeAndNavigate('/account')}><UserRound />My Profile</button><button onClick={() => void openArtistTools()} disabled={artistBusy}><UserPlus />{artistBusy ? 'Opening artist tools...' : 'Become an Artist'}</button></>}{auth.isArtist && <div className="account-mode-switch" aria-label="SHY experience"><button className={auth.activeMode === 'listener' ? 'active' : ''} onClick={() => switchMode('listener')}>Listener view</button><button className={auth.activeMode === 'artist' ? 'active' : ''} onClick={() => switchMode('artist')}>Artist view</button></div>}{artistError && <span className="form-message error" role="alert">{artistError}</span>}<button className="data-saver-toggle" role="switch" aria-checked={dataSaver} onClick={() => setDataSaver(!dataSaver)}><SignalLow />Data saver<span className={dataSaver ? 'on' : ''}>{dataSaver ? 'On' : 'Off'}</span></button><button onClick={() => closeAndNavigate('/account')}><Settings />Settings</button><button className="logout-option" onClick={() => openOverlay('logout')}><LogOut />Log Out</button></section></>}
     {overlay === 'logout' && <><button className="sheet-backdrop" onClick={closeOverlay} aria-label="Cancel log out" /><section className="logout-dialog" role="alertdialog" aria-modal="true" aria-labelledby="logout-title"><h2 id="logout-title">Log out of SHY?</h2><p>Are you sure you want to log out?</p><div className="button-row"><button className="button secondary" onClick={closeOverlay}>Cancel</button><button className="button danger" onClick={() => void logout()}>Log Out</button></div></section></>}
     <main className="page"><PageBoundary key={location.pathname}><Suspense fallback={<LoadingState label="Opening page..." />}><Outlet /></Suspense></PageBoundary></main>

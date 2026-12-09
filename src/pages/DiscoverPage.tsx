@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { rankSearch } from '../lib/search'
 import { SlidersHorizontal } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
@@ -12,18 +13,20 @@ export function DiscoverPage() {
   const artists = useQuery({ queryKey: ['artists'], queryFn: listArtists })
   const albums = useQuery({ queryKey: ['albums', 'discover'], queryFn: () => listPublishedAlbums(100) })
   const [params] = useSearchParams()
-  const query = params.get('q')?.trim().toLowerCase() ?? ''
+  const query = params.get('q')?.trim() ?? ''
   const [selectedGenres, setSelectedGenres] = useState<string[]>([])
   const [selectedMoods, setSelectedMoods] = useState<string[]>([])
-  const filtered = useMemo(() => (tracks.data ?? []).filter((track) => {
-    const matchesGenres = selectedGenres.length === 0 || selectedGenres.some((value) => track.genres?.includes(value))
-    const matchesMoods = selectedMoods.length === 0 || selectedMoods.some((value) => track.moods?.includes(value))
-    const matchesFilters = matchesGenres && matchesMoods
-    const searchable = [track.title, track.artist?.display_name, track.album?.title, ...(track.genres ?? []), ...(track.moods ?? []), ...(track.custom_tags ?? [])].filter(Boolean).join(' ').toLowerCase()
-    return matchesFilters && (!query || searchable.includes(query))
-  }), [query, selectedGenres, selectedMoods, tracks.data])
-  const matchingArtists = query ? (artists.data ?? []).filter((artist) => [artist.display_name, artist.bio, artist.country, ...artist.tags].filter(Boolean).join(' ').toLowerCase().includes(query)) : []
-  const matchingAlbums = query ? (albums.data ?? []).filter((album) => [album.title, album.artist?.display_name].filter(Boolean).join(' ').toLowerCase().includes(query)) : []
+  const filtered = useMemo(() => {
+    const byFilters = (tracks.data ?? []).filter((track) => {
+      const matchesGenres = selectedGenres.length === 0 || selectedGenres.some((value) => track.genres?.includes(value))
+      const matchesMoods = selectedMoods.length === 0 || selectedMoods.some((value) => track.moods?.includes(value))
+      return matchesGenres && matchesMoods
+    })
+    // Typo-tolerant search, best matches first (title counts most).
+    return query ? rankSearch(byFilters, query, (track) => [track.title, track.artist?.display_name, track.album?.title, ...(track.genres ?? []), ...(track.moods ?? []), ...(track.custom_tags ?? [])]) : byFilters
+  }, [query, selectedGenres, selectedMoods, tracks.data])
+  const matchingArtists = query ? rankSearch(artists.data ?? [], query, (artist) => [artist.display_name, artist.country, ...artist.tags]) : []
+  const matchingAlbums = query ? rankSearch(albums.data ?? [], query, (album) => [album.title, album.artist?.display_name]) : []
   if (tracks.isLoading || (query && (artists.isLoading || albums.isLoading))) return <LoadingState label="Finding music..." />
   const loadError = tracks.error || artists.error || albums.error
   if (loadError) return <ErrorState error={loadError} retry={() => { void tracks.refetch(); void artists.refetch(); void albums.refetch() }} />
