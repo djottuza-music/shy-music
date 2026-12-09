@@ -9,6 +9,7 @@ import { GlobalPlayer } from './GlobalPlayer'
 import { NotificationsMenu } from './NotificationsMenu'
 import { NavigationEffects } from './NavigationEffects'
 import { NativeBackHandler } from './NativeBackHandler'
+import { UpdateWatcher } from './UpdateWatcher'
 import { requireSupabase } from '../lib/supabase'
 
 const desktopNavItems = [
@@ -81,7 +82,7 @@ export function Layout() {
 
   const artistPath = '/my-artist'
   return <div className="app-shell">
-    <NavigationEffects /><NativeBackHandler />
+    <NavigationEffects /><NativeBackHandler /><UpdateWatcher />
     <header className={`topbar ${auth.isArtist ? 'artist-topbar' : ''}`}>
       <div className="topbar-main">
         <Link to="/" className="brand" aria-label="SHY home"><img className="brand-logo" src={`${import.meta.env.BASE_URL}assets/brand/shy-logo-192.png`} alt="SHY Music logo" /><span>SHY<small>MUSIC</small></span></Link>

@@ -7,8 +7,9 @@ android {
         applicationId "music.shy.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        // CI passes the GitHub run number, so every published APK is newer than the last.
+        versionCode((System.getenv('SHY_VERSION_CODE') ?: '1').toInteger())
+        versionName "1.0.${System.getenv('SHY_VERSION_CODE') ?: '0'}"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,8 +17,21 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        // One permanent key from GitHub secrets, so each new APK installs over the previous one.
+        shy {
+            def keystore = System.getenv('SHY_KEYSTORE_FILE')
+            if (keystore) {
+                storeFile file(keystore)
+                storePassword System.getenv('SHY_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('SHY_KEY_ALIAS') ?: 'shy'
+                keyPassword System.getenv('SHY_KEYSTORE_PASSWORD')
+            }
+        }
+    }
     buildTypes {
         release {
+            if (System.getenv('SHY_KEYSTORE_FILE')) signingConfig signingConfigs.shy
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

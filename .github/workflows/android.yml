@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: android-${{ github.ref }}
@@ -15,6 +15,9 @@ concurrency:
 jobs:
   build-apk:
     runs-on: ubuntu-latest
+    env:
+      SHY_VERSION_CODE: ${{ github.run_number }}
+      HAS_SIGNING_KEY: ${{ secrets.SHY_KEYSTORE_BASE64 != '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -32,11 +35,47 @@ jobs:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
           VITE_BUILD_ID: ${{ github.sha }}
-      - name: Build installable APK
+
+      # Without the signing secrets, build the test APK as before.
+      - name: Build test APK
+        if: env.HAS_SIGNING_KEY != 'true'
         working-directory: android
         run: chmod +x gradlew && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
+        if: env.HAS_SIGNING_KEY != 'true'
         with:
           name: SHY-Music-Android-${{ github.run_number }}
           path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+      # With the signing secrets, build a signed APK and publish it to one permanent download link.
+      - name: Build signed APK
+        if: env.HAS_SIGNING_KEY == 'true'
+        working-directory: android
+        env:
+          SHY_KEYSTORE_PASSWORD: ${{ secrets.SHY_KEYSTORE_PASSWORD }}
+          KEYSTORE_BASE64: ${{ secrets.SHY_KEYSTORE_BASE64 }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/shy.keystore"
+          export SHY_KEYSTORE_FILE="$RUNNER_TEMP/shy.keystore"
+          chmod +x gradlew && ./gradlew assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/SHY-Music.apk"
+          rm -f "$RUNNER_TEMP/shy.keystore"
+      - name: Publish to the android-latest download link
+        if: env.HAS_SIGNING_KEY == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notes="SHY Music for Android, build ${SHY_VERSION_CODE} ($(git rev-parse --short HEAD)). Install over your current SHY app. Music and features update automatically from the website; this APK only changes when the Android shell changes."
+          if gh release view android-latest >/dev/null 2>&1; then
+            gh release edit android-latest --title "SHY Music for Android (latest)" --notes "$notes" --target "$GITHUB_SHA"
+          else
+            gh release create android-latest --title "SHY Music for Android (latest)" --notes "$notes" --target "$GITHUB_SHA" --latest
+          fi
+          gh release upload android-latest "$RUNNER_TEMP/SHY-Music.apk" --clobber
+      - uses: actions/upload-artifact@v4
+        if: env.HAS_SIGNING_KEY == 'true'
+        with:
+          name: SHY-Music-Android-${{ github.run_number }}
+          path: ${{ runner.temp }}/SHY-Music.apk
           if-no-files-found: error

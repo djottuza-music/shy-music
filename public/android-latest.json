@@ -1,0 +1,5 @@
+{
+  "versionCode": 0,
+  "apkUrl": "https://github.com/djottuza-music/shy-music/releases/download/android-latest/SHY-Music.apk",
+  "note": "Raise versionCode to the Android build number only when native Android code changes and every user must install the new APK."
+}
