@@ -1957,3 +1957,8 @@ textarea { font-size: 16px; }
   .share-sheet { align-self: end; width: 100%; border-radius: 18px 18px 0 0; }
   .modal-backdrop:has(.share-sheet) { padding: 0; place-items: end stretch; }
 }
+
+/* Pop-ups (share, playlists, motivate, account menu) always sit above the floating player. */
+.sheet-backdrop { z-index: 211; }
+.profile-sheet { z-index: 212; }
+.modal-backdrop { z-index: 215; }
