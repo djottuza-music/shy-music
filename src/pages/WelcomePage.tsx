@@ -42,8 +42,8 @@ export function WelcomePage() {
     <span className="eyebrow"><Sparkles />Welcome to SHY</span>
     <h1>What do you love to hear?</h1>
     <p>Pick at least 3. We will use them to fill your Home with music you will like. You can change this any time.</p>
-    <section className="welcome-group"><h2>Genres</h2><div className="chip-row">{starterGenres.map((value) => <button key={value} className={`choice-chip ${genres.includes(value) ? 'selected' : ''}`} aria-pressed={genres.includes(value)} onClick={() => setGenres(toggle(genres, value))}>{value}</button>)}</div></section>
-    <section className="welcome-group"><h2>Moods</h2><div className="chip-row">{starterMoods.map((value) => <button key={value} className={`choice-chip ${moods.includes(value) ? 'selected' : ''}`} aria-pressed={moods.includes(value)} onClick={() => setMoods(toggle(moods, value))}>{value}</button>)}</div></section>
+    <section className="welcome-group"><h2>Genres</h2><div className="chip-row">{starterGenres.map((value) => <button key={value} className={`choice-chip ${genres.includes(value) ? 'selected' : ''}`} aria-pressed={genres.includes(value)} onClick={() => setGenres((current) => toggle(current, value))}>{value}</button>)}</div></section>
+    <section className="welcome-group"><h2>Moods</h2><div className="chip-row">{starterMoods.map((value) => <button key={value} className={`choice-chip ${moods.includes(value) ? 'selected' : ''}`} aria-pressed={moods.includes(value)} onClick={() => setMoods((current) => toggle(current, value))}>{value}</button>)}</div></section>
     <div className="welcome-actions">
       <button className="button primary" disabled={picked < 3} onClick={() => { save(false); setStep(2) }}>{picked < 3 ? `Pick ${3 - picked} more` : 'Next'}</button>
       <button className="text-button" onClick={() => { saveTaste(auth.user?.id, { genres, moods, done: true }); navigate('/', { replace: true }) }}>Skip for now</button>
